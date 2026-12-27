@@ -37,6 +37,7 @@
 #include "libavutil/mem.h"
 #include "libavutil/log.h"
 #include "libavutil/opt.h"
+#include "libavutil/pixdesc.h"
 #include "libavutil/pixfmt.h"
 #include "libavutil/time.h"
 #include "libavutil/imgutils.h"
@@ -472,6 +473,19 @@ static int qsv_decode_header(AVCodecContext *avctx, QSVContext *q,
         avctx->color_primaries = video_signal_info.ColourPrimaries;
         avctx->color_trc = video_signal_info.TransferCharacteristics;
         avctx->colorspace = video_signal_info.MatrixCoefficients;
+
+        // Set invalid values to "unspecified", as the software decoders do
+        if (avctx->color_primaries == AVCOL_PRI_RESERVED0 ||
+            avctx->color_primaries == AVCOL_PRI_RESERVED ||
+            !av_color_primaries_name(avctx->color_primaries))
+            avctx->color_primaries = AVCOL_PRI_UNSPECIFIED;
+        if (avctx->color_trc == AVCOL_TRC_RESERVED0 ||
+            avctx->color_trc == AVCOL_TRC_RESERVED ||
+            !av_color_transfer_name(avctx->color_trc))
+            avctx->color_trc = AVCOL_TRC_UNSPECIFIED;
+        if (avctx->colorspace == AVCOL_SPC_RESERVED ||
+            !av_color_space_name(avctx->colorspace))
+            avctx->colorspace = AVCOL_SPC_UNSPECIFIED;
     }
 
     param->ExtParam    = q->ext_buffers;
